@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Resume AI Assistant</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        h2 {
+            color: #34495e;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        input[type="file"], input[type="text"], textarea, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #bdc3c7;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .result {
+            background-color: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            white-space: pre-wrap;
+        }
+        .error {
+            background-color: #e74c3c;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+        .success {
+            background-color: #27ae60;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .resume-card {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+            margin-bottom: 10px;
+        }
+        .skill-tag {
+            display: inline-block;
+            background-color: #3498db;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin: 2px;
+        }
+        .conversation-message {
+            background-color: #ecf0f1;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        .user-message {
+            background-color: #3498db;
+            color: white;
+        }
+        .ai-message {
+            background-color: #2ecc71;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <h1>🚀 Advanced Resume AI Assistant</h1>
+    
+    <!-- Resume Upload Section -->
+    <div class="container">
+        <h2>📄 Upload Resume</h2>
+        <div class="form-group">
+            <label for="resumeFile">Select Resume File (PDF, TXT, DOCX):</label>
+            <input type="file" id="resumeFile" accept=".pdf,.txt,.docx">
+        </div>
+        <button onclick="uploadResume()">Upload Resume</button>
+        <div id="uploadResult"></div>
+    </div>
+
+    <!-- Ask Questions Section -->
+    <div class="container">
+        <h2>❓ Ask Questions</h2>
+        <div class="form-group">
+            <label for="question">Your Question:</label>
+            <textarea id="question" rows="3" placeholder="Ask about your resume, skills, experience, or career advice..."></textarea>
+        </div>
+        <button onclick="askQuestion()">Ask Question</button>
+        <div id="questionResult"></div>
+    </div>
+
+    <!-- Resume Management Section -->
+    <div class="container">
+        <h2>📋 Resume Management</h2>
+        <button onclick="listResumes()">List All Resumes</button>
+        <button onclick="getAnalytics()">Get Analytics</button>
+        <div id="resumeResult"></div>
+    </div>
+
+    <!-- Job Management Section -->
+    <div class="container">
+        <h2>💼 Job Management</h2>
+        <div class="grid">
+            <div>
+                <h3>Add Job</h3>
+                <div class="form-group">
+                    <label for="jobTitle">Job Title:</label>
+                    <input type="text" id="jobTitle" placeholder="e.g., Senior Software Engineer">
+                </div>
+                <div class="form-group">
+                    <label for="jobCompany">Company:</label>
+                    <input type="text" id="jobCompany" placeholder="e.g., Tech Corp">
+                </div>
+                <div class="form-group">
+                    <label for="jobDescription">Job Description:</label>
+                    <textarea id="jobDescription" rows="4" placeholder="Enter job description..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="jobSkills">Required Skills (comma-separated):</label>
+                    <input type="text" id="jobSkills" placeholder="e.g., Python, React, AWS">
+                </div>
+                <button onclick="addJob()">Add Job</button>
+            </div>
+            <div>
+                <h3>Job Actions</h3>
+                <button onclick="listJobs()">List All Jobs</button>
+                <button onclick="matchResumeToJob()">Match Resume to Job</button>
+                <div id="jobResult"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conversation History Section -->
+    <div class="container">
+        <h2>💬 Conversation History</h2>
+        <button onclick="listConversations()">List Conversations</button>
+        <div id="conversationResult"></div>
+    </div>
+
+    <script>
+        let currentResumeId = null;
+        let currentConversationId = null;
+
+        async function uploadResume() {
+            const fileInput = document.getElementById('resumeFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showResult('uploadResult', 'Please select a file first.', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/upload-resume/', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    currentResumeId = result.resume_id;
+                    currentConversationId = result.conversation_id;
+                    
+                    let resultHtml = `
+                        <div class="success">
+                            <strong>✅ Resume uploaded successfully!</strong><br>
+                            <strong>Resume ID:</strong> ${result.resume_id}<br>
+                            <strong>Conversation ID:</strong> ${result.conversation_id}<br>
+                            <strong>Filename:</strong> ${result.filename}<br>
+                            <strong>Skills Extracted:</strong> ${result.skills_extracted.join(', ')}<br>
+                            <strong>Experience Count:</strong> ${result.experience_count}<br>
+                            <strong>Education Count:</strong> ${result.education_count}<br>
+                            <strong>Summary:</strong> ${result.summary}
+                        </div>
+                    `;
+                    showResult('uploadResult', resultHtml, 'success');
+                } else {
+                    showResult('uploadResult', `Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                showResult('uploadResult', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function askQuestion() {
+            const question = document.getElementById('question').value.trim();
+            
+            if (!question) {
+                showResult('questionResult', 'Please enter a question.', 'error');
+                return;
+            }
+
+            if (!currentResumeId) {
+                showResult('questionResult', 'Please upload a resume first.', 'error');
+                return;
+            }
+
+            const requestBody = {
+                question: question,
+                resume_id: currentResumeId,
+                conversation_id: currentConversationId,
+                include_context: true
+            };
+
+            try {
+                const response = await fetch('/ask/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    currentConversationId = result.conversation_id;
+                    
+                    let resultHtml = `
+                        <div class="success">
+                            <strong>🤖 AI Response:</strong><br>
+                            ${result.answer}<br><br>
+                            <strong>Conversation ID:</strong> ${result.conversation_id}<br>
+                            <strong>Confidence Score:</strong> ${result.confidence_score}<br>
+                            ${result.relevant_context ? `<strong>Relevant Context:</strong><br>${result.relevant_context}` : ''}
+                        </div>
+                    `;
+                    showResult('questionResult', resultHtml, 'success');
+                } else {
+                    showResult('questionResult', `Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                showResult('questionResult', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function listResumes() {
+            try {
+                const response = await fetch('/resumes/');
+                const result = await response.json();
+                
+                if (response.ok) {
+                    let resultHtml = '<div class="success"><strong>📋 Resumes:</strong><br>';
+                    
+                    if (result.resumes.length === 0) {
+                        resultHtml += 'No resumes found.';
+                    } else {
+                        result.resumes.forEach(resume => {
+                            resultHtml += `
+                                <div class="resume-card">
+                                    <strong>${resume.filename || 'Unknown File'}</strong><br>
+                                    <strong>Skills:</strong> ${(resume.skills && resume.skills.length > 0) ? resume.skills.map(skill => `<span class="skill-tag">${skill}</span>`).join(' ') : 'No skills detected'}<br>
+                                    <strong>Experience:</strong> ${resume.experience_count || 0} positions<br>
+                                    <strong>Education:</strong> ${resume.education_count || 0} degrees<br>
+                                    <strong>Summary:</strong> ${resume.summary || 'No summary available'}
+                                </div>
+                            `;
+                        });
+                    }
+                    
+                    resultHtml += '</div>';
+                    showResult('resumeResult', resultHtml, 'success');
+                } else {
+                    showResult('resumeResult', `Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                showResult('resumeResult', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function addJob() {
+            const title = document.getElementById('jobTitle').value.trim();
+            const company = document.getElementById('jobCompany').value.trim();
+            const description = document.getElementById('jobDescription').value.trim();
+            const skills = document.getElementById('jobSkills').value.trim();
+            
+            if (!title || !company || !description) {
+                showResult('jobResult', 'Please fill in all required fields.', 'error');
+                return;
+            }
+
+            const jobData = {
+                title: title,
+                company: company,
+                description: description,
+                skills: skills ? skills.split(',').map(s => s.trim()) : [],
+                requirements: []
+            };
+
+            try {
+                const response = await fetch('/jobs/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(jobData)
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showResult('jobResult', `
+                        <div class="success">
+                            <strong>✅ Job added successfully!</strong><br>
+                            <strong>Job ID:</strong> ${result.job_id}<br>
+                            <strong>Title:</strong> ${result.title}<br>
+                            <strong>Company:</strong> ${result.company}
+                        </div>
+                    `, 'success');
+                    
+                    // Clear form
+                    document.getElementById('jobTitle').value = '';
+                    document.getElementById('jobCompany').value = '';
+                    document.getElementById('jobDescription').value = '';
+                    document.getElementById('jobSkills').value = '';
+                } else {
+                    showResult('jobResult', `Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                showResult('jobResult', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function listJobs() {
+            try {
+                const response = await fetch('/jobs/');
+                const result = await response.json();
+                
+                if (response.ok) {
+                    let resultHtml = '<div class="success"><strong>💼 Jobs:</strong><br>';
+                    
+                    if (result.jobs.length === 0) {
+                        resultHtml += 'No jobs found.';
+                    } else {
+                        result.jobs.forEach(job => {
+                            resultHtml += `
+                                <div class="resume-card">
+                                    <strong>${job.title || 'No Title'}</strong> at ${job.company || 'No Company'}<br>
+                                    <strong>Skills:</strong> ${(job.skills && job.skills.length > 0) ? job.skills.map(skill => `<span class="skill-tag">${skill}</span>`).join(' ') : 'No skills specified'}<br>
+                                    <strong>Description:</strong> ${job.description ? (job.description.length > 100 ? job.description.substring(0, 100) + '...' : job.description) : 'No description available'}
+                                </div>
+                            `;
+                        });
+                    }
+                    
+                    resultHtml += '</div>';
+                    showResult('jobResult', resultHtml, 'success');
+                } else {
+                    showResult('jobResult', `Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                showResult('jobResult', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function listConversations() {
+            try {
+                const response = await fetch('/conversations/');
+                const result = await response.json();
+                
+                if (response.ok) {
+                    let resultHtml = '<div class="success"><strong>💬 Conversations:</strong><br>';
+                    
+                    if (result.conversations.length === 0) {
+                        resultHtml += 'No conversations found.';
+                    } else {
+                        result.conversations.forEach(conv => {
+                            resultHtml += `
+                                <div class="resume-card">
+                                    <strong>Conversation ID:</strong> ${conv.conversation_id || 'Unknown'}<br>
+                                    <strong>Messages:</strong> ${conv.message_count || 0}<br>
+                                    <strong>Topics:</strong> ${(conv.topics_discussed && conv.topics_discussed.length > 0) ? conv.topics_discussed.join(', ') : 'No topics identified'}<br>
+                                    <strong>Created:</strong> ${conv.created_at ? new Date(conv.created_at).toLocaleString() : 'Unknown'}
+                                </div>
+                            `;
+                        });
+                    }
+                    
+                    resultHtml += '</div>';
+                    showResult('conversationResult', resultHtml, 'success');
+                } else {
+                    showResult('conversationResult', `Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                showResult('conversationResult', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function getAnalytics() {
+            try {
+                const response = await fetch('/analytics/');
+                const result = await response.json();
+                
+                if (response.ok) {
+                    let resultHtml = `
+                        <div class="success">
+                            <strong>📊 Analytics:</strong><br>
+                            <strong>Total Resumes:</strong> ${result.total_resumes || 0}<br>
+                            <strong>Total Conversations:</strong> ${result.total_conversations || 0}<br>
+                            <strong>Total Jobs:</strong> ${result.total_jobs || 0}<br>
+                            <strong>Average Skills per Resume:</strong> ${result.average_skills_per_resume || 0}<br>
+                            <strong>System Status:</strong> ${result.system_status || 'Unknown'}
+                        </div>
+                    `;
+                    showResult('resumeResult', resultHtml, 'success');
+                } else {
+                    showResult('resumeResult', `Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                showResult('resumeResult', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        function showResult(elementId, content, type) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = content;
+        }
+    </script>
+</body>
+</html> 
